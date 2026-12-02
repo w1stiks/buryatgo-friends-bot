@@ -193,7 +193,9 @@ async def stats(message: Message):
 
 async def main():
     print("Bot starting...")
-    await dp.start_polling(bot)
+    await bot.delete_webhook(drop_pending_updates=True)
+    await asyncio.sleep(1)
+    await dp.start_polling(bot, allowed_updates=["message", "callback_query"])
 
 if __name__ == "__main__":
     asyncio.run(main())
