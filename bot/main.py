@@ -198,20 +198,26 @@ async def on_startup(bot: Bot):
     else:
         print("WEBHOOK_URL not set, webhook not configured")
 
+async def set_webhook():
+    if WEBHOOK_URL:
+        await bot.set_webhook(WEBHOOK_URL)
+        print(f"Webhook set to {WEBHOOK_URL}")
+    else:
+        print("WARNING: WEBHOOK_URL not set")
+
 def main():
     print(f"Starting webhook bot on port {PORT}...")
+    # Set webhook before starting server
+    loop = asyncio.new_event_loop()
+    asyncio.set_event_loop(loop)
+    loop.run_until_complete(set_webhook())
+    
     app = web.Application()
     webhook_requests_handler = SimpleRequestHandler(
         dispatcher=dp,
         bot=bot,
     )
     webhook_requests_handler.register(app, path=WEBHOOK_PATH)
-    
-    # Set webhook on startup
-    async def startup(_app):
-        await on_startup(bot)
-    app.on_startup.append(startup)
-    
     setup_application(app, dp, bot=bot)
     
     # Health check for Render
