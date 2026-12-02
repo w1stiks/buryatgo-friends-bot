@@ -17,24 +17,47 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     font-family: 'Nunito', system-ui, sans-serif;
-    background: linear-gradient(180deg, #0B1E42 0%, #1A3A7A 50%, #0B1E42 100%);
+    background: linear-gradient(180deg, #0B1E42 0%, #1A3A7A 60%, #0B1E42 100%);
     color: var(--text);
     min-height: 100vh;
-    padding: 20px 16px 40px;
+    padding: 24px 16px 48px;
     position: relative;
     overflow-x: hidden;
   }
-  body::before {
-    content: "";
+  .snow {
     position: fixed;
     inset: 0;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Ctext x='0' y='20' font-size='18' fill='%23ffffff' fill-opacity='0.08'%3E❄%3C/text%3E%3C/svg%3E");
     pointer-events: none;
     z-index: 0;
+    overflow: hidden;
+  }
+  .flake {
+    position: absolute;
+    top: -20px;
+    color: #fff;
+    opacity: 0.7;
+    animation: fall linear infinite;
+    text-shadow: 0 0 4px rgba(255,255,255,0.6);
+  }
+  @keyframes fall {
+    0% { transform: translateY(-10vh) translateX(0) rotate(0deg); opacity: 0.9; }
+    100% { transform: translateY(110vh) translateX(40px) rotate(360deg); opacity: 0.4; }
   }
   .wrap { position: relative; z-index: 1; max-width: 420px; margin: 0 auto; }
+  .buuza-img {
+    display: block;
+    width: 72px;
+    height: 72px;
+    margin: 0 auto 12px;
+    filter: drop-shadow(0 4px 8px rgba(0,0,0,0.4));
+    animation: float 3s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
   h1 {
-    font-size: 28px;
+    font-size: 30px;
     font-weight: 800;
     text-align: center;
     text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
@@ -44,53 +67,53 @@
     text-align: center;
     color: var(--muted);
     font-size: 15px;
-    margin-bottom: 22px;
+    margin-bottom: 26px;
     text-shadow: 1px 1px 0 #000;
   }
   .card {
-    background: rgba(16, 42, 92, 0.92);
-    border-radius: 18px;
-    padding: 20px 18px;
-    margin-bottom: 18px;
+    background: rgba(16, 42, 92, 0.94);
+    border-radius: 20px;
+    padding: 22px 18px;
+    margin-bottom: 20px;
     border: 1px solid rgba(255,255,255,0.12);
-    box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.3);
   }
   .count-label {
     text-align: center;
     color: var(--muted);
     font-size: 14px;
-    margin-bottom: 4px;
+    margin-bottom: 6px;
     text-shadow: 1px 1px 0 #000;
   }
   .count {
-    font-size: 48px;
+    font-size: 52px;
     font-weight: 800;
     text-align: center;
     text-shadow: 3px 3px 0 #000, -1px -1px 0 #000;
     line-height: 1;
-    margin: 4px 0 12px;
+    margin: 6px 0 14px;
   }
   .progress {
-    height: 12px;
+    height: 14px;
     background: #0B1E42;
-    border-radius: 6px;
+    border-radius: 7px;
     overflow: hidden;
-    margin: 14px 0 16px;
-    border: 1px solid rgba(255,255,255,0.08);
+    margin: 16px 0 18px;
+    border: 1px solid rgba(255,255,255,0.1);
   }
   .progress-bar {
     height: 100%;
     background: linear-gradient(90deg, #0088FF, #00C6FF);
     width: 0%;
-    transition: width 0.5s ease;
-    border-radius: 6px;
+    transition: width 0.6s ease;
+    border-radius: 7px;
   }
   button {
     background: var(--accent);
     color: white;
     border: none;
     border-radius: 14px;
-    padding: 15px 18px;
+    padding: 16px 18px;
     font-size: 16px;
     font-weight: 700;
     cursor: pointer;
@@ -103,11 +126,11 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 16px 0;
+    padding: 18px 0;
     border-bottom: 1px solid rgba(255,255,255,0.08);
-    gap: 12px;
+    gap: 14px;
   }
-  .reward:last-child { border: none; padding-bottom: 4px; }
+  .reward:last-child { border: none; padding-bottom: 6px; }
   .reward-name {
     font-weight: 700;
     font-size: 16px;
@@ -116,7 +139,7 @@
   .reward-need {
     color: var(--muted);
     font-size: 13px;
-    margin-top: 2px;
+    margin-top: 3px;
     text-shadow: 1px 1px 0 #000;
   }
   .status {
@@ -127,17 +150,12 @@
   }
   .status.ok { color: #00E676; }
   .status.wait { color: var(--muted); }
-  .buuza {
-    text-align: center;
-    margin: 8px 0 18px;
-    font-size: 42px;
-    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4));
-  }
 </style>
 </head>
 <body>
+<div class="snow" id="snow"></div>
 <div class="wrap">
-  <div class="buuza">🥟</div>
+  <img class="buuza-img" src="img/buuza.png" alt="Бууза">
   <h1>Друзья</h1>
   <p class="subtitle">Приглашай друзей — получай награды</p>
 
@@ -157,6 +175,20 @@
   tg.expand();
   tg.setHeaderColor('#0B1E42');
   tg.setBackgroundColor('#0B1E42');
+
+  // Animated snow
+  const snow = document.getElementById("snow");
+  for (let i = 0; i < 35; i++) {
+    const f = document.createElement("div");
+    f.className = "flake";
+    f.textContent = "❄";
+    f.style.left = Math.random() * 100 + "%";
+    f.style.fontSize = (10 + Math.random() * 14) + "px";
+    f.style.animationDuration = (6 + Math.random() * 10) + "s";
+    f.style.animationDelay = (-Math.random() * 10) + "s";
+    f.style.opacity = 0.4 + Math.random() * 0.5;
+    snow.appendChild(f);
+  }
 
   const REWARDS = [
     { count: 3, name: "Скидка 100₽ на Super" },
