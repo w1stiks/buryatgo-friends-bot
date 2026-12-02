@@ -200,8 +200,11 @@ async def on_startup(bot: Bot):
 
 async def set_webhook():
     if WEBHOOK_URL:
-        await bot.set_webhook(WEBHOOK_URL)
-        print(f"Webhook set to {WEBHOOK_URL}")
+        url = WEBHOOK_URL.rstrip("/")
+        if not url.endswith("/webhook"):
+            url = url + "/webhook"
+        await bot.set_webhook(url)
+        print(f"Webhook set to {url}")
     else:
         print("WARNING: WEBHOOK_URL not set")
 
