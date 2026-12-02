@@ -5,100 +5,215 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>BuryatGo Friends</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root { --bg: #0B1E42; --card: #102A5C; --accent: #0088FF; --text: #FFFFFF; --muted: #B8D4FF; }
+  :root {
+    --bg: #0B1E42;
+    --card: #102A5C;
+    --accent: #0088FF;
+    --text: #FFFFFF;
+    --muted: #B8D4FF;
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 16px; }
-  .card { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 12px; border: 1px solid rgba(255,255,255,0.1); }
-  h1 { font-size: 22px; margin-bottom: 4px; }
-  .muted { color: var(--muted); font-size: 14px; }
-  .progress { height: 10px; background: #0B1E42; border-radius: 5px; overflow: hidden; margin: 10px 0; }
-  .progress-bar { height: 100%; background: var(--accent); width: 0%; transition: width 0.4s; }
-  .reward { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
-  .reward:last-child { border: none; }
-  button { background: var(--accent); color: white; border: none; border-radius: 12px; padding: 14px 16px; font-size: 16px; cursor: pointer; width: 100%; margin-top: 8px; font-weight: 600; }
-  button:disabled { opacity: 0.4; background: #0B1E42; }
-  .count { font-size: 32px; font-weight: 800; }
+  body {
+    font-family: 'Nunito', system-ui, sans-serif;
+    background: linear-gradient(180deg, #0B1E42 0%, #1A3A7A 50%, #0B1E42 100%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 20px 16px 40px;
+    position: relative;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Ctext x='0' y='20' font-size='18' fill='%23ffffff' fill-opacity='0.08'%3E❄%3C/text%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+  .wrap { position: relative; z-index: 1; max-width: 420px; margin: 0 auto; }
+  h1 {
+    font-size: 28px;
+    font-weight: 800;
+    text-align: center;
+    text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+    margin-bottom: 6px;
+  }
+  .subtitle {
+    text-align: center;
+    color: var(--muted);
+    font-size: 15px;
+    margin-bottom: 22px;
+    text-shadow: 1px 1px 0 #000;
+  }
+  .card {
+    background: rgba(16, 42, 92, 0.92);
+    border-radius: 18px;
+    padding: 20px 18px;
+    margin-bottom: 18px;
+    border: 1px solid rgba(255,255,255,0.12);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+  }
+  .count-label {
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 4px;
+    text-shadow: 1px 1px 0 #000;
+  }
+  .count {
+    font-size: 48px;
+    font-weight: 800;
+    text-align: center;
+    text-shadow: 3px 3px 0 #000, -1px -1px 0 #000;
+    line-height: 1;
+    margin: 4px 0 12px;
+  }
+  .progress {
+    height: 12px;
+    background: #0B1E42;
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 14px 0 16px;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #0088FF, #00C6FF);
+    width: 0%;
+    transition: width 0.5s ease;
+    border-radius: 6px;
+  }
+  button {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    padding: 15px 18px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    width: 100%;
+    font-family: inherit;
+    text-shadow: 1px 1px 0 #000;
+  }
+  button:active { transform: scale(0.98); }
+  .reward {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    gap: 12px;
+  }
+  .reward:last-child { border: none; padding-bottom: 4px; }
+  .reward-name {
+    font-weight: 700;
+    font-size: 16px;
+    text-shadow: 1px 1px 0 #000;
+  }
+  .reward-need {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 2px;
+    text-shadow: 1px 1px 0 #000;
+  }
+  .status {
+    font-weight: 800;
+    font-size: 15px;
+    text-shadow: 1px 1px 0 #000;
+    white-space: nowrap;
+  }
+  .status.ok { color: #00E676; }
+  .status.wait { color: var(--muted); }
+  .buuza {
+    text-align: center;
+    margin: 8px 0 18px;
+    font-size: 42px;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4));
+  }
 </style>
 </head>
 <body>
+<div class="wrap">
+  <div class="buuza">🥟</div>
   <h1>Друзья</h1>
-  <p class="muted">Приглашай друзей и получай награды</p>
+  <p class="subtitle">Приглашай друзей — получай награды</p>
 
   <div class="card">
-    <div class="muted">Приглашено</div>
+    <div class="count-label">Приглашено друзей</div>
     <div class="count" id="count">0</div>
     <div class="progress"><div class="progress-bar" id="bar"></div></div>
     <button id="copyLink">Скопировать мою ссылку</button>
   </div>
 
   <div class="card" id="rewards"></div>
+</div>
 
-  <script>
-    const tg = window.Telegram.WebApp;
-    tg.ready();
-    tg.expand();
-    tg.setHeaderColor('#0B1E42');
-    tg.setBackgroundColor('#0B1E42');
+<script>
+  const tg = window.Telegram.WebApp;
+  tg.ready();
+  tg.expand();
+  tg.setHeaderColor('#0B1E42');
+  tg.setBackgroundColor('#0B1E42');
 
-    const REWARDS = [
-      { count: 3, name: "Скидка 100₽ на Super" },
-      { count: 5, name: "+500 бууз" },
-      { count: 10, name: "Super на 3 недели" },
-      { count: 20, name: "Super навсегда" }
-    ];
+  const REWARDS = [
+    { count: 3, name: "Скидка 100₽ на Super" },
+    { count: 5, name: "+500 бууз" },
+    { count: 10, name: "Super на 3 недели" },
+    { count: 20, name: "Super навсегда" }
+  ];
 
-    let invited = 0;
-    let myLink = "https://t.me/BuryatGoFriends_bot";
+  let invited = 0;
+  let myLink = "https://t.me/BuryatGoFriends_bot";
 
-    async function load() {
-      const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
-      if (!user) {
-        document.getElementById("count").textContent = "—";
-        render();
-        return;
-      }
-      try {
-        const res = await fetch("https://buryatgo-friends-bot-1.onrender.com/api/friends?uid=" + user.id + "&username=" + encodeURIComponent(user.username || ""));
-        if (res.ok) {
-          const data = await res.json();
-          invited = data.invited || 0;
-          if (data.ref_code) myLink = "https://t.me/BuryatGoFriends_bot?start=ref_" + data.ref_code;
-        }
-      } catch (e) {
-        console.log(e);
-      }
+  async function load() {
+    const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
+    if (!user) {
+      document.getElementById("count").textContent = "0";
       render();
+      return;
     }
+    try {
+      const res = await fetch("https://buryatgo-friends-bot-1.onrender.com/api/friends?uid=" + user.id + "&username=" + encodeURIComponent(user.username || ""));
+      if (res.ok) {
+        const data = await res.json();
+        invited = data.invited || 0;
+        if (data.ref_code) myLink = "https://t.me/BuryatGoFriends_bot?start=ref_" + data.ref_code;
+      }
+    } catch (e) {}
+    render();
+  }
 
-    function render() {
-      document.getElementById("count").textContent = invited;
-      document.getElementById("bar").style.width = Math.min(100, (invited / 20) * 100) + "%";
+  function render() {
+    document.getElementById("count").textContent = invited;
+    document.getElementById("bar").style.width = Math.min(100, (invited / 20) * 100) + "%";
 
-      document.getElementById("rewards").innerHTML = REWARDS.map(r => {
-        const unlocked = invited >= r.count;
-        return `
-          <div class="reward">
-            <div>
-              <div>${r.name}</div>
-              <div class="muted">${r.count} друзей</div>
-            </div>
-            <div style="font-weight:700;color:${unlocked ? '#00E676' : '#B8D4FF'}">
-              ${unlocked ? "✓ Получено" : "Ещё " + (r.count - invited)}
-            </div>
-          </div>`;
-      }).join("");
-    }
+    document.getElementById("rewards").innerHTML = REWARDS.map(r => {
+      const unlocked = invited >= r.count;
+      return `
+        <div class="reward">
+          <div>
+            <div class="reward-name">${r.name}</div>
+            <div class="reward-need">${r.count} друзей</div>
+          </div>
+          <div class="status ${unlocked ? 'ok' : 'wait'}">
+            ${unlocked ? "✓ Получено" : "Ещё " + (r.count - invited)}
+          </div>
+        </div>`;
+    }).join("");
+  }
 
-    document.getElementById("copyLink").onclick = () => {
-      navigator.clipboard.writeText(myLink).then(() => {
-        tg.showAlert("Ссылка скопирована");
-      }).catch(() => {
-        tg.showAlert(myLink);
-      });
-    };
+  document.getElementById("copyLink").onclick = () => {
+    navigator.clipboard.writeText(myLink).then(() => {
+      tg.showAlert("Ссылка скопирована");
+    }).catch(() => {
+      tg.showAlert(myLink);
+    });
+  };
 
-    load();
-  </script>
+  load();
+</script>
 </body>
 </html>
