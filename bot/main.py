@@ -18,7 +18,7 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 BOT_TOKEN = os.getenv("BOT_TOKEN", "9102306819:AAGmIZYova7qPFTXxHM4KLoz9pdeHODJPoo")
 CHANNEL_ID = "@buryatgotgk"
 CHANNEL_LINK = "https://t.me/buryatgotgk"
-WEBAPP_URL = os.getenv("WEBAPP_URL", "https://buryatgo-friends-bot-1.onrender.com/webapp/index.html")
+WEBAPP_URL = os.getenv("WEBAPP_URL", "https://your-webapp-url.com")
 
 DATA_FILE = Path("data/referrals.json")
 DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -191,44 +191,8 @@ async def stats(message: Message):
         return
     await message.answer(f"Приглашено: {len(user['invited'])}\nРеф-код: {user['ref_code']}")
 
-from aiohttp import web
-
-async def health_server():
-    async def health(request):
-        return web.Response(text="ok")
-    async def friends_api(request):
-        uid = request.query.get("uid")
-        username = request.query.get("username", "")
-        if not uid:
-            return web.json_response({"error": "no uid"}, status=400)
-        data = load_data()
-        user = data["users"].get(str(uid))
-        if not user:
-            user = get_or_create_user(data, int(uid), username or None)
-            save_data(data)
-            data = load_data()
-            user = data["users"].get(str(uid))
-        return web.json_response({
-            "invited": len(user.get("invited", [])),
-            "ref_code": user.get("ref_code"),
-            "rewards": user.get("rewards_claimed", [])
-        })
-    app = web.Application()
-    app.router.add_get("/", health)
-    app.router.add_get("/health", health)
-    app.router.add_get("/api/friends", friends_api)
-    app.router.add_static("/webapp", Path(__file__).parent.parent / "webapp", show_index=True)
-    runner = web.AppRunner(app)
-    await runner.setup()
-    port = int(os.getenv("PORT", 10000))
-    site = web.TCPSite(runner, "0.0.0.0", port)
-    await site.start()
-    print(f"API + Mini App on port {port}")
-
 async def main():
     print("Bot starting...")
-    asyncio.create_task(health_server())
-    await bot.delete_webhook(drop_pending_updates=True)
     await dp.start_polling(bot)
 
 if __name__ == "__main__":
