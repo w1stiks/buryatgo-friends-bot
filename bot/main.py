@@ -126,12 +126,16 @@ async def health_server():
         return web.Response(text="ok")
     async def friends_api(request):
         uid = request.query.get("uid")
+        username = request.query.get("username", "")
         if not uid:
             return web.json_response({"error": "no uid"}, status=400)
         data = load_data()
         user = data["users"].get(str(uid))
         if not user:
-            return web.json_response({"invited": 0, "ref_code": None, "rewards": []})
+            # Create on first open from mini-app
+            user = get_or_create_user(int(uid), username or None)
+            data = load_data()
+            user = data["users"].get(str(uid))
         return web.json_response({
             "invited": len(user.get("invited", [])),
             "ref_code": user.get("ref_code"),
