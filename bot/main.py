@@ -124,14 +124,28 @@ async def health_server():
     from aiohttp import web
     async def health(request):
         return web.Response(text="ok")
+    async def friends_api(request):
+        uid = request.query.get("uid")
+        if not uid:
+            return web.json_response({"error": "no uid"}, status=400)
+        data = load_data()
+        user = data["users"].get(str(uid))
+        if not user:
+            return web.json_response({"invited": 0, "ref_code": None, "rewards": []})
+        return web.json_response({
+            "invited": len(user.get("invited", [])),
+            "ref_code": user.get("ref_code"),
+            "rewards": user.get("rewards", [])
+        })
     app = web.Application()
     app.router.add_get("/", health)
     app.router.add_get("/health", health)
+    app.router.add_get("/api/friends", friends_api)
     runner = web.AppRunner(app)
     await runner.setup()
     site = web.TCPSite(runner, "0.0.0.0", int(os.getenv("PORT", 10000)))
     await site.start()
-    print(f"Health server on port {os.getenv('PORT', 10000)}")
+    print(f"Health + API server on port {os.getenv('PORT', 10000)}")
 
 async def main():
     print("Starting bot in long polling mode...")
