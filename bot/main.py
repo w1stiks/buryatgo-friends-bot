@@ -1,5 +1,6 @@
 # BuryatGoFriends Bot
 # Unique one-time promo codes for referral rewards
+# Webhook mode for Render free Web Service
 
 import asyncio
 import json
@@ -13,12 +14,20 @@ from aiogram import Bot, Dispatcher, F
 from aiogram.filters import CommandStart, Command
 from aiogram.types import Message, WebAppInfo, InlineKeyboardMarkup, InlineKeyboardButton, CallbackQuery
 from aiogram.utils.keyboard import InlineKeyboardBuilder
+from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_application
+from aiohttp import web
 
 # ===== CONFIG =====
 BOT_TOKEN = os.getenv("BOT_TOKEN", "9102306819:AAGmIZYova7qPFTXxHM4KLoz9pdeHODJPoo")
 CHANNEL_ID = "@buryatgotgk"
 CHANNEL_LINK = "https://t.me/buryatgotgk"
 WEBAPP_URL = os.getenv("WEBAPP_URL", "https://your-webapp-url.com")
+
+# Render provides PORT
+PORT = int(os.getenv("PORT", 10000))
+WEBHOOK_PATH = "/webhook"
+# Will be set after deploy: https://your-service.onrender.com/webhook
+WEBHOOK_URL = os.getenv("WEBHOOK_URL", "")
 
 DATA_FILE = Path("data/referrals.json")
 DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -123,33 +132,26 @@ async def cmd_start(message: Message):
 async def my_link(callback: CallbackQuery):
     data = load_data()
     user = get_or_create_user(data, callback.from_user.id)
-    me = await bot.get_me()
-    link = f"https://t.me/{me.username}?start=ref_{user['ref_code']}"
-    await callback.message.answer(
-        f"Твоя реферальная ссылка:\n<code>{link}</code>\n\n"
-        f"Приглашено: {len(user['invited'])}",
-        parse_mode="HTML"
-    )
+    save_data(data)
+    link = f"https://t.me/{(await bot.get_me()).username}?start=ref_{user['ref_code']}"
+    await callback.message.answer(f"Твоя реферальная ссылка:\n{link}")
     await callback.answer()
 
 @dp.callback_query(F.data == "rewards")
-async def show_rewards(callback: CallbackQuery):
+async def rewards(callback: CallbackQuery):
     data = load_data()
-    user = data["users"].get(str(callback.from_user.id))
-    if not user:
-        await callback.answer("Сначала /start")
-        return
-
+    user = get_or_create_user(data, callback.from_user.id)
     count = len(user["invited"])
+    claimed = user["rewards_claimed"]
+
     text = f"Приглашено: <b>{count}</b>\n\n"
     for need, reward in REWARDS.items():
-        claimed = need in user["rewards_claimed"]
-        status = "✅ Получено" if claimed else ("🔓 Доступно" if count >= need else "🔒 Ещё нужно")
-        text += f"{reward['name']} ({need} чел.) — {status}\n"
+        status = "✅ Получено" if need in claimed else ("🎁 Доступно" if count >= need else f"Нужно ещё {need - count}")
+        text += f"{need} друзей — {reward['name']}: {status}\n"
 
     kb = InlineKeyboardBuilder()
     for need in REWARDS:
-        if count >= need and need not in user["rewards_claimed"]:
+        if count >= need and need not in claimed:
             kb.button(text=f"Получить за {need}", callback_data=f"claim_{need}")
     kb.adjust(1)
 
@@ -160,12 +162,10 @@ async def show_rewards(callback: CallbackQuery):
 async def claim_reward(callback: CallbackQuery):
     need = int(callback.data.split("_")[1])
     data = load_data()
-    user = data["users"].get(str(callback.from_user.id))
-    if not user:
-        return
-
+    user = get_or_create_user(data, callback.from_user.id)
     count = len(user["invited"])
-    if count < need or need in user["rewards_claimed"]:
+
+    if need not in REWARDS or count < need or need in user["rewards_claimed"]:
         await callback.answer("Недоступно", show_alert=True)
         return
 
@@ -191,9 +191,30 @@ async def stats(message: Message):
         return
     await message.answer(f"Приглашено: {len(user['invited'])}\nРеф-код: {user['ref_code']}")
 
-async def main():
-    print("Bot starting...")
-    await dp.start_polling(bot)
+async def on_startup(bot: Bot):
+    if WEBHOOK_URL:
+        await bot.set_webhook(WEBHOOK_URL)
+        print(f"Webhook set to {WEBHOOK_URL}")
+    else:
+        print("WEBHOOK_URL not set, webhook not configured")
+
+def main():
+    print(f"Starting webhook bot on port {PORT}...")
+    app = web.Application()
+    webhook_requests_handler = SimpleRequestHandler(
+        dispatcher=dp,
+        bot=bot,
+    )
+    webhook_requests_handler.register(app, path=WEBHOOK_PATH)
+    setup_application(app, dp, bot=bot)
+    
+    # Health check for Render
+    async def health(request):
+        return web.Response(text="ok")
+    app.router.add_get("/", health)
+    app.router.add_get("/health", health)
+    
+    web.run_app(app, host="0.0.0.0", port=PORT)
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    main()
