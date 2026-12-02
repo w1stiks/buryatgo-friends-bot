@@ -18,7 +18,7 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 BOT_TOKEN = os.getenv("BOT_TOKEN", "9102306819:AAGmIZYova7qPFTXxHM4KLoz9pdeHODJPoo")
 CHANNEL_ID = "@buryatgotgk"
 CHANNEL_LINK = "https://t.me/buryatgotgk"
-WEBAPP_URL = os.getenv("WEBAPP_URL", "https://your-webapp-url.com")
+WEBAPP_URL = os.getenv("WEBAPP_URL", "https://buryatgo-friends-bot-1.onrender.com/webapp/index.html")
 
 DATA_FILE = Path("data/referrals.json")
 DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
