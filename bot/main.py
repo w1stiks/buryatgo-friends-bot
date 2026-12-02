@@ -120,9 +120,24 @@ async def stats(message: Message):
         return
     await message.answer(f"Приглашено: {len(user['invited'])}\nРеф-код: {user['ref_code']}")
 
+async def health_server():
+    from aiohttp import web
+    async def health(request):
+        return web.Response(text="ok")
+    app = web.Application()
+    app.router.add_get("/", health)
+    app.router.add_get("/health", health)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, "0.0.0.0", int(os.getenv("PORT", 10000)))
+    await site.start()
+    print(f"Health server on port {os.getenv('PORT', 10000)}")
+
 async def main():
     print("Starting bot in long polling mode...")
     await bot.delete_webhook(drop_pending_updates=True)
+    # Start health server for Render
+    asyncio.create_task(health_server())
     await dp.start_polling(bot)
 
 if __name__ == "__main__":
