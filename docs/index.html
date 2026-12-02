@@ -5,247 +5,185 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>BuryatGo Friends</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg: #0B1E42;
-    --card: #102A5C;
-    --accent: #0088FF;
-    --text: #FFFFFF;
-    --muted: #B8D4FF;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: 'Nunito', system-ui, sans-serif;
-    background: linear-gradient(180deg, #0B1E42 0%, #1A3A7A 60%, #0B1E42 100%);
-    color: var(--text);
-    min-height: 100vh;
-    padding: 24px 16px 48px;
-    position: relative;
-    overflow-x: hidden;
-  }
-  .snow {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-    overflow: hidden;
-  }
-  .flake {
-    position: absolute;
-    top: -20px;
-    color: #fff;
-    opacity: 0.7;
-    animation: fall linear infinite;
-    text-shadow: 0 0 4px rgba(255,255,255,0.6);
-  }
-  @keyframes fall {
-    0% { transform: translateY(-10vh) translateX(0) rotate(0deg); opacity: 0.9; }
-    100% { transform: translateY(110vh) translateX(40px) rotate(360deg); opacity: 0.4; }
-  }
-  .wrap { position: relative; z-index: 1; max-width: 420px; margin: 0 auto; }
-  .buuza-img {
-    display: block;
-    width: 72px;
-    height: 72px;
-    margin: 0 auto 12px;
-    filter: drop-shadow(0 4px 8px rgba(0,0,0,0.4));
-    animation: float 3s ease-in-out infinite;
-  }
-  @keyframes float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-6px); }
-  }
-  h1 {
-    font-size: 30px;
-    font-weight: 800;
-    text-align: center;
-    text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
-    margin-bottom: 6px;
-  }
-  .subtitle {
-    text-align: center;
-    color: var(--muted);
-    font-size: 15px;
-    margin-bottom: 26px;
-    text-shadow: 1px 1px 0 #000;
-  }
-  .card {
-    background: rgba(16, 42, 92, 0.94);
-    border-radius: 20px;
-    padding: 22px 18px;
-    margin-bottom: 20px;
-    border: 1px solid rgba(255,255,255,0.12);
-    box-shadow: 0 6px 20px rgba(0,0,0,0.3);
-  }
-  .count-label {
-    text-align: center;
-    color: var(--muted);
-    font-size: 14px;
-    margin-bottom: 6px;
-    text-shadow: 1px 1px 0 #000;
-  }
-  .count {
-    font-size: 52px;
-    font-weight: 800;
-    text-align: center;
-    text-shadow: 3px 3px 0 #000, -1px -1px 0 #000;
-    line-height: 1;
-    margin: 6px 0 14px;
-  }
-  .progress {
-    height: 14px;
-    background: #0B1E42;
-    border-radius: 7px;
-    overflow: hidden;
-    margin: 16px 0 18px;
-    border: 1px solid rgba(255,255,255,0.1);
-  }
-  .progress-bar {
-    height: 100%;
-    background: linear-gradient(90deg, #0088FF, #00C6FF);
-    width: 0%;
-    transition: width 0.6s ease;
-    border-radius: 7px;
-  }
-  button {
-    background: var(--accent);
-    color: white;
-    border: none;
-    border-radius: 14px;
-    padding: 16px 18px;
-    font-size: 16px;
-    font-weight: 700;
-    cursor: pointer;
-    width: 100%;
-    font-family: inherit;
-    text-shadow: 1px 1px 0 #000;
-  }
-  button:active { transform: scale(0.98); }
-  .reward {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 18px 0;
-    border-bottom: 1px solid rgba(255,255,255,0.08);
-    gap: 14px;
-  }
-  .reward:last-child { border: none; padding-bottom: 6px; }
-  .reward-name {
-    font-weight: 700;
-    font-size: 16px;
-    text-shadow: 1px 1px 0 #000;
-  }
-  .reward-need {
-    color: var(--muted);
-    font-size: 13px;
-    margin-top: 3px;
-    text-shadow: 1px 1px 0 #000;
-  }
-  .status {
-    font-weight: 800;
-    font-size: 15px;
-    text-shadow: 1px 1px 0 #000;
-    white-space: nowrap;
-  }
-  .status.ok { color: #00E676; }
-  .status.wait { color: var(--muted); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: #0B1E42;
+  color: #fff;
+  min-height: 100vh;
+  padding: 16px;
+}
+.header {
+  text-align: center;
+  padding: 20px 0;
+}
+.header h1 { font-size: 22px; margin-bottom: 4px; }
+.header p { color: #B8D4FF; font-size: 14px; }
+.card {
+  background: #102A5C;
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.card h3 { font-size: 16px; margin-bottom: 8px; }
+.count { font-size: 32px; font-weight: bold; color: #0088FF; }
+.btn {
+  display: block;
+  width: 100%;
+  background: #0088FF;
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  padding: 14px;
+  font-size: 16px;
+  font-weight: 600;
+  margin-top: 12px;
+  cursor: pointer;
+}
+.btn:disabled { opacity: 0.5; }
+.btn.secondary { background: #193F85; }
+.reward {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.reward:last-child { border-bottom: none; }
+.reward .name { font-size: 15px; }
+.reward .need { color: #B8D4FF; font-size: 13px; }
+.badge { font-size: 12px; padding: 4px 8px; border-radius: 8px; }
+.badge.locked { background: #1E4E9E; }
+.badge.open { background: #0088FF; }
+.badge.done { background: #00E676; color: #0B1E42; }
+.promo {
+  background: #0B1E42;
+  border: 1px dashed #0088FF;
+  border-radius: 10px;
+  padding: 12px;
+  text-align: center;
+  margin-top: 10px;
+  font-family: monospace;
+  font-size: 18px;
+  letter-spacing: 2px;
+}
+.note { color: #B8D4FF; font-size: 13px; text-align: center; margin-top: 16px; }
 </style>
 </head>
 <body>
-<div class="snow" id="snow"></div>
-<div class="wrap">
-  <img class="buuza-img" src="img/buuza.png" alt="Бууза">
-  <h1>Друзья</h1>
-  <p class="subtitle">Приглашай друзей — получай награды</p>
-
-  <div class="card">
-    <div class="count-label">Приглашено друзей</div>
-    <div class="count" id="count">0</div>
-    <div class="progress"><div class="progress-bar" id="bar"></div></div>
-    <button id="copyLink">Скопировать мою ссылку</button>
-  </div>
-
-  <div class="card" id="rewards"></div>
+<div class="header">
+  <h1>BuryatGo Friends</h1>
+  <p>Приглашай друзей в канал — получай награды</p>
 </div>
 
+<div class="card">
+  <h3>Приглашено друзей</h3>
+  <div class="count" id="count">0</div>
+  <button class="btn" id="shareBtn">Поделиться ссылкой</button>
+</div>
+
+<div class="card">
+  <h3>Награды</h3>
+  <div id="rewards"></div>
+</div>
+
+<div class="note">Акция до 25 декабря. Промокоды одноразовые.</div>
+
 <script>
-  const tg = window.Telegram.WebApp;
-  tg.ready();
-  tg.expand();
-  tg.setHeaderColor('#0B1E42');
-  tg.setBackgroundColor('#0B1E42');
+const tg = window.Telegram?.WebApp;
+if (tg) tg.expand();
 
-  // Animated snow
-  const snow = document.getElementById("snow");
-  for (let i = 0; i < 35; i++) {
-    const f = document.createElement("div");
-    f.className = "flake";
-    f.textContent = "❄";
-    f.style.left = Math.random() * 100 + "%";
-    f.style.fontSize = (10 + Math.random() * 14) + "px";
-    f.style.animationDuration = (6 + Math.random() * 10) + "s";
-    f.style.animationDelay = (-Math.random() * 10) + "s";
-    f.style.opacity = 0.4 + Math.random() * 0.5;
-    snow.appendChild(f);
+const API = "https://buryatgo-friends.d29507396.workers.dev";
+const REWARDS = [
+  { need: 3, name: "Скидка 100₽ на Super" },
+  { need: 5, name: "+500 бууз" },
+  { need: 10, name: "Super на 3 недели" },
+  { need: 20, name: "Super навсегда" },
+];
+
+let userId = null;
+let data = { invited: 0, rewards_claimed: [], ref_code: "" };
+
+async function load() {
+  if (tg && tg.initDataUnsafe?.user) {
+    userId = tg.initDataUnsafe.user.id;
+  } else {
+    userId = "demo";
   }
-
-  const REWARDS = [
-    { count: 3, name: "Скидка 100₽ на Super" },
-    { count: 5, name: "+500 бууз" },
-    { count: 10, name: "Super на 3 недели" },
-    { count: 20, name: "Super навсегда" }
-  ];
-
-  let invited = 0;
-  let myLink = "https://t.me/BuryatGoFriends_bot";
-
-  async function load() {
-    const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
-    if (!user) {
-      document.getElementById("count").textContent = "0";
-      render();
-      return;
-    }
-    try {
-      const res = await fetch("https://buryatgo-friends-bot-1.onrender.com/api/friends?uid=" + user.id + "&username=" + encodeURIComponent(user.username || ""));
-      if (res.ok) {
-        const data = await res.json();
-        invited = data.invited || 0;
-        if (data.ref_code) myLink = "https://t.me/BuryatGoFriends_bot?start=ref_" + data.ref_code;
-      }
-    } catch (e) {}
-    render();
-  }
-
-  function render() {
-    document.getElementById("count").textContent = invited;
-    document.getElementById("bar").style.width = Math.min(100, (invited / 20) * 100) + "%";
-
-    document.getElementById("rewards").innerHTML = REWARDS.map(r => {
-      const unlocked = invited >= r.count;
-      return `
-        <div class="reward">
-          <div>
-            <div class="reward-name">${r.name}</div>
-            <div class="reward-need">${r.count} друзей</div>
-          </div>
-          <div class="status ${unlocked ? 'ok' : 'wait'}">
-            ${unlocked ? "✓ Получено" : "Ещё " + (r.count - invited)}
-          </div>
-        </div>`;
-    }).join("");
-  }
-
-  document.getElementById("copyLink").onclick = () => {
-    navigator.clipboard.writeText(myLink).then(() => {
-      tg.showAlert("Ссылка скопирована");
-    }).catch(() => {
-      tg.showAlert(myLink);
+  try {
+    const r = await fetch(API + "/api/me", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user_id: userId }),
     });
-  };
+    if (r.ok) data = await r.json();
+  } catch (e) {}
+  render();
+}
 
-  load();
+function render() {
+  document.getElementById("count").textContent = data.invited || 0;
+  const el = document.getElementById("rewards");
+  el.innerHTML = "";
+  REWARDS.forEach(r => {
+    const claimed = (data.rewards_claimed || []).includes(r.need);
+    const open = (data.invited || 0) >= r.need && !claimed;
+    const div = document.createElement("div");
+    div.className = "reward";
+    div.innerHTML = `
+      <div>
+        <div class="name">${r.name}</div>
+        <div class="need">${r.need} друзей</div>
+      </div>
+      <div>
+        ${claimed ? '<span class="badge done">Получено</span>' :
+          open ? `<button class="btn" style="width:auto;padding:8px 14px;margin:0" onclick="claim(${r.need})">Получить</button>` :
+          '<span class="badge locked">Закрыто</span>'}
+      </div>
+    `;
+    el.appendChild(div);
+  });
+}
+
+async function claim(need) {
+  if (!userId || userId === "demo") {
+    alert("Открой приложение из Telegram");
+    return;
+  }
+  try {
+    const r = await fetch(API + "/api/claim", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user_id: userId, reward: need }),
+    });
+    const j = await r.json();
+    if (j.code) {
+      alert("Твой промокод: " + j.code);
+      data.rewards_claimed.push(need);
+      render();
+    } else {
+      alert("Недоступно");
+    }
+  } catch (e) {
+    alert("Ошибка");
+  }
+}
+
+document.getElementById("shareBtn").onclick = () => {
+  const link = `https://t.me/BuryatGoFriends_bot?start=ref_${data.ref_code || ""}`;
+  if (tg && tg.openTelegramLink) {
+    tg.openTelegramLink(link);
+  } else if (navigator.share) {
+    navigator.share({ text: link });
+  } else {
+    navigator.clipboard.writeText(link);
+    alert("Ссылка скопирована");
+  }
+};
+
+load();
 </script>
 </body>
 </html>
