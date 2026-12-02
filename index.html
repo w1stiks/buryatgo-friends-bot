@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>BuryatGo Friends</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: #0B1E42;
+  color: #fff;
+  min-height: 100vh;
+  padding: 16px;
+}
+.header {
+  text-align: center;
+  padding: 20px 0;
+}
+.header h1 { font-size: 22px; margin-bottom: 4px; }
+.header p { color: #B8D4FF; font-size: 14px; }
+.card {
+  background: #102A5C;
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.card h3 { font-size: 16px; margin-bottom: 8px; }
+.count { font-size: 32px; font-weight: bold; color: #0088FF; }
+.btn {
+  display: block;
+  width: 100%;
+  background: #0088FF;
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  padding: 14px;
+  font-size: 16px;
+  font-weight: 600;
+  margin-top: 12px;
+  cursor: pointer;
+}
+.btn:disabled { opacity: 0.5; }
+.btn.secondary { background: #193F85; }
+.reward {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.reward:last-child { border-bottom: none; }
+.reward .name { font-size: 15px; }
+.reward .need { color: #B8D4FF; font-size: 13px; }
+.badge { font-size: 12px; padding: 4px 8px; border-radius: 8px; }
+.badge.locked { background: #1E4E9E; }
+.badge.open { background: #0088FF; }
+.badge.done { background: #00E676; color: #0B1E42; }
+.promo {
+  background: #0B1E42;
+  border: 1px dashed #0088FF;
+  border-radius: 10px;
+  padding: 12px;
+  text-align: center;
+  margin-top: 10px;
+  font-family: monospace;
+  font-size: 18px;
+  letter-spacing: 2px;
+}
+.note { color: #B8D4FF; font-size: 13px; text-align: center; margin-top: 16px; }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>BuryatGo Friends</h1>
+  <p>Приглашай друзей в канал — получай награды</p>
+</div>
+
+<div class="card">
+  <h3>Приглашено друзей</h3>
+  <div class="count" id="count">0</div>
+  <button class="btn" id="shareBtn">Поделиться ссылкой</button>
+</div>
+
+<div class="card">
+  <h3>Награды</h3>
+  <div id="rewards"></div>
+</div>
+
+<div class="note">Акция до 25 декабря. Промокоды одноразовые.</div>
+
+<script>
+const tg = window.Telegram?.WebApp;
+if (tg) tg.expand();
+
+const API = "https://buryatgo-friends.d29507396.workers.dev";
+const REWARDS = [
+  { need: 3, name: "Скидка 100₽ на Super" },
+  { need: 5, name: "+500 бууз" },
+  { need: 10, name: "Super на 3 недели" },
+  { need: 20, name: "Super навсегда" },
+];
+
+let userId = null;
+let data = { invited: 0, rewards_claimed: [], ref_code: "" };
+
+async function load() {
+  if (tg && tg.initDataUnsafe?.user) {
+    userId = tg.initDataUnsafe.user.id;
+  } else {
+    userId = "demo";
+  }
+  try {
+    const r = await fetch(API + "/api/me", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user_id: userId }),
+    });
+    if (r.ok) data = await r.json();
+  } catch (e) {}
+  render();
+}
+
+function render() {
+  document.getElementById("count").textContent = data.invited || 0;
+  const el = document.getElementById("rewards");
+  el.innerHTML = "";
+  REWARDS.forEach(r => {
+    const claimed = (data.rewards_claimed || []).includes(r.need);
+    const open = (data.invited || 0) >= r.need && !claimed;
+    const div = document.createElement("div");
+    div.className = "reward";
+    div.innerHTML = `
+      <div>
+        <div class="name">${r.name}</div>
+        <div class="need">${r.need} друзей</div>
+      </div>
+      <div>
+        ${claimed ? '<span class="badge done">Получено</span>' :
+          open ? `<button class="btn" style="width:auto;padding:8px 14px;margin:0" onclick="claim(${r.need})">Получить</button>` :
+          '<span class="badge locked">Закрыто</span>'}
+      </div>
+    `;
+    el.appendChild(div);
+  });
+}
+
+async function claim(need) {
+  if (!userId || userId === "demo") {
+    alert("Открой приложение из Telegram");
+    return;
+  }
+  try {
+    const r = await fetch(API + "/api/claim", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user_id: userId, reward: need }),
+    });
+    const j = await r.json();
+    if (j.code) {
+      alert("Твой промокод: " + j.code);
+      data.rewards_claimed.push(need);
+      render();
+    } else {
+      alert("Недоступно");
+    }
+  } catch (e) {
+    alert("Ошибка");
+  }
+}
+
+document.getElementById("shareBtn").onclick = () => {
+  const link = `https://t.me/BuryatGoFriends_bot?start=ref_${data.ref_code || ""}`;
+  if (tg && tg.openTelegramLink) {
+    tg.openTelegramLink(link);
+  } else if (navigator.share) {
+    navigator.share({ text: link });
+  } else {
+    navigator.clipboard.writeText(link);
+    alert("Ссылка скопирована");
+  }
+};
+
+load();
+</script>
+</body>
+</html>
