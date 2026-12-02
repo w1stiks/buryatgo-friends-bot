@@ -10,23 +10,24 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 16px; }
   .card { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 12px; border: 1px solid rgba(255,255,255,0.1); }
-  h1 { font-size: 22px; margin-bottom: 8px; }
-  .progress { height: 8px; background: #0B1E42; border-radius: 4px; overflow: hidden; margin: 8px 0; }
-  .progress-bar { height: 100%; background: var(--accent); width: 0%; transition: width 0.3s; }
-  .reward { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
-  .reward:last-child { border: none; }
-  button { background: var(--accent); color: white; border: none; border-radius: 12px; padding: 12px 16px; font-size: 15px; cursor: pointer; width: 100%; margin-top: 8px; }
-  button:disabled { opacity: 0.5; }
-  .code { background: #0B1E42; padding: 10px; border-radius: 8px; font-family: monospace; text-align: center; margin-top: 8px; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
   .muted { color: var(--muted); font-size: 14px; }
+  .progress { height: 10px; background: #0B1E42; border-radius: 5px; overflow: hidden; margin: 10px 0; }
+  .progress-bar { height: 100%; background: var(--accent); width: 0%; transition: width 0.4s; }
+  .reward { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .reward:last-child { border: none; }
+  button { background: var(--accent); color: white; border: none; border-radius: 12px; padding: 14px 16px; font-size: 16px; cursor: pointer; width: 100%; margin-top: 8px; font-weight: 600; }
+  button:disabled { opacity: 0.4; background: #0B1E42; }
+  .count { font-size: 32px; font-weight: 800; }
 </style>
 </head>
 <body>
   <h1>Друзья</h1>
-  <p class="muted">Приглашай друзей в канал и получай награды до 25 декабря</p>
+  <p class="muted">Приглашай друзей и получай награды</p>
 
   <div class="card">
-    <div>Приглашено: <b id="count">0</b></div>
+    <div class="muted">Приглашено</div>
+    <div class="count" id="count">0</div>
     <div class="progress"><div class="progress-bar" id="bar"></div></div>
     <button id="copyLink">Скопировать мою ссылку</button>
   </div>
@@ -37,25 +38,44 @@
     const tg = window.Telegram.WebApp;
     tg.ready();
     tg.expand();
+    tg.setHeaderColor('#0B1E42');
+    tg.setBackgroundColor('#0B1E42');
 
     const REWARDS = [
       { count: 3, name: "Скидка 100₽ на Super" },
       { count: 5, name: "+500 бууз" },
       { count: 10, name: "Super на 3 недели" },
-      { count: 20, name: "Super навсегда" },
+      { count: 20, name: "Super навсегда" }
     ];
 
-    // Demo data — replace with real API call to your bot backend
     let invited = 0;
-    let myLink = "https://t.me/BuryatGoFriendsBot?start=ref_DEMO";
+    let myLink = "https://t.me/BuryatGoFriends_bot";
+
+    async function load() {
+      const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
+      if (!user) {
+        document.getElementById("count").textContent = "—";
+        render();
+        return;
+      }
+      try {
+        const res = await fetch("https://buryatgo-friends-bot-1.onrender.com/api/friends?uid=" + user.id + "&username=" + encodeURIComponent(user.username || ""));
+        if (res.ok) {
+          const data = await res.json();
+          invited = data.invited || 0;
+          if (data.ref_code) myLink = "https://t.me/BuryatGoFriends_bot?start=ref_" + data.ref_code;
+        }
+      } catch (e) {
+        console.log(e);
+      }
+      render();
+    }
 
     function render() {
       document.getElementById("count").textContent = invited;
-      const max = 20;
-      document.getElementById("bar").style.width = Math.min(100, (invited / max) * 100) + "%";
+      document.getElementById("bar").style.width = Math.min(100, (invited / 20) * 100) + "%";
 
-      const container = document.getElementById("rewards");
-      container.innerHTML = REWARDS.map(r => {
+      document.getElementById("rewards").innerHTML = REWARDS.map(r => {
         const unlocked = invited >= r.count;
         return `
           <div class="reward">
@@ -63,29 +83,22 @@
               <div>${r.name}</div>
               <div class="muted">${r.count} друзей</div>
             </div>
-            <button ${unlocked ? "" : "disabled"} onclick="claim(${r.count})">
-              ${unlocked ? "Получить код" : "Ещё " + (r.count - invited)}
-            </button>
+            <div style="font-weight:700;color:${unlocked ? '#00E676' : '#B8D4FF'}">
+              ${unlocked ? "✓ Получено" : "Ещё " + (r.count - invited)}
+            </div>
           </div>`;
       }).join("");
     }
 
     document.getElementById("copyLink").onclick = () => {
-      navigator.clipboard.writeText(myLink);
-      tg.showAlert("Ссылка скопирована");
+      navigator.clipboard.writeText(myLink).then(() => {
+        tg.showAlert("Ссылка скопирована");
+      }).catch(() => {
+        tg.showAlert(myLink);
+      });
     };
 
-    function claim(count) {
-      // In real version — call bot backend to generate unique one-time code
-      const code = "BF" + Math.random().toString(36).substr(2, 8).toUpperCase();
-      tg.showPopup({
-        title: "Твой промокод",
-        message: code + "\n\nОдноразовый. Не передавай другим.",
-        buttons: [{ type: "ok" }]
-      });
-    }
-
-    render();
+    load();
   </script>
 </body>
 </html>
