@@ -80,28 +80,44 @@ def create_unique_code(data, user_id, reward_count):
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
 
+async def is_subscribed(user_id: int) -> bool:
+    try:
+        member = await bot.get_chat_member(CHANNEL_ID, user_id)
+        return member.status in ("member", "administrator", "creator")
+    except Exception:
+        return False
+
 @dp.message(CommandStart())
 async def cmd_start(message: Message):
     data = load_data()
     user = get_or_create_user(data, message.from_user.id, message.from_user.username, message.from_user.first_name)
+
+    subscribed = await is_subscribed(message.from_user.id)
 
     args = message.text.split(maxsplit=1)
     if len(args) > 1 and args[1].startswith("ref_"):
         ref_code = args[1][4:]
         referrer = next((u for u in data["users"].values() if u["ref_code"] == ref_code), None)
         if referrer and str(message.from_user.id) not in referrer["invited"] and referrer["id"] != message.from_user.id:
-            try:
-                member = await bot.get_chat_member(CHANNEL_ID, message.from_user.id)
-                if member.status in ("member", "administrator", "creator"):
-                    referrer["invited"].append(str(message.from_user.id))
-                    user["invited_by"] = referrer["id"]
-                    await message.answer("✅ Ты засчитан! Приглашение принято.")
-                else:
-                    await message.answer("Подпишись на канал, чтобы приглашение засчиталось:\n" + CHANNEL_LINK)
-            except Exception as e:
-                await message.answer("Не удалось проверить подписку. Убедись, что бот добавлен админом в канал.")
+            if subscribed:
+                referrer["invited"].append(str(message.from_user.id))
+                user["invited_by"] = referrer["id"]
+                await message.answer("✅ Ты засчитан! Приглашение принято.")
+            else:
+                await message.answer("Сначала подпишись на канал, чтобы приглашение засчиталось.")
 
     save_data(data)
+
+    if not subscribed:
+        kb = InlineKeyboardBuilder()
+        kb.button(text="📢 Подписаться на канал", url=CHANNEL_LINK)
+        kb.button(text="✅ Я подписался", callback_data="check_sub")
+        kb.adjust(1)
+        await message.answer(
+            "Чтобы пользоваться ботом и получать награды, подпишись на канал:",
+            reply_markup=kb.as_markup()
+        )
+        return
 
     kb = InlineKeyboardBuilder()
     kb.button(text="📱 Открыть приложение", web_app=WebAppInfo(url=WEBAPP_URL))
@@ -118,6 +134,14 @@ async def cmd_start(message: Message):
         reply_markup=kb.as_markup(),
         parse_mode="HTML"
     )
+
+@dp.callback_query(F.data == "check_sub")
+async def check_sub(callback: CallbackQuery):
+    if await is_subscribed(callback.from_user.id):
+        await callback.message.delete()
+        await cmd_start(callback.message)
+    else:
+        await callback.answer("Ты ещё не подписан", show_alert=True)
 
 @dp.callback_query(F.data == "my_link")
 async def my_link(callback: CallbackQuery):
