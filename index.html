@@ -16,7 +16,7 @@ body {
 }
 .header {
   text-align: center;
-  padding: 20px 0;
+  padding: 20px 0 16px;
 }
 .header h1 { font-size: 22px; margin-bottom: 4px; }
 .header p { color: #B8D4FF; font-size: 14px; }
@@ -27,159 +27,203 @@ body {
   padding: 16px;
   margin-bottom: 12px;
 }
-.card h3 { font-size: 16px; margin-bottom: 8px; }
-.count { font-size: 32px; font-weight: bold; color: #0088FF; }
+.stat { display: flex; justify-content: space-between; align-items: center; }
+.stat-num { font-size: 36px; font-weight: 700; color: #4DA3FF; }
+.stat-label { color: #B8D4FF; font-size: 14px; }
+.progress { height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; margin-top: 12px; overflow: hidden; }
+.progress-bar { height: 100%; background: linear-gradient(90deg, #0088FF, #4DA3FF); border-radius: 4px; transition: width 0.3s; }
 .btn {
   display: block;
   width: 100%;
+  padding: 14px;
   background: #0088FF;
   color: #fff;
   border: none;
   border-radius: 12px;
-  padding: 14px;
   font-size: 16px;
   font-weight: 600;
-  margin-top: 12px;
   cursor: pointer;
+  margin-top: 12px;
 }
-.btn:disabled { opacity: 0.5; }
-.btn.secondary { background: #193F85; }
-.reward {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 10px 0;
-  border-bottom: 1px solid rgba(255,255,255,0.08);
-}
+.btn:active { opacity: 0.8; }
+.btn.ghost { background: transparent; border: 1px solid rgba(255,255,255,0.2); }
+.reward { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
 .reward:last-child { border-bottom: none; }
-.reward .name { font-size: 15px; }
-.reward .need { color: #B8D4FF; font-size: 13px; }
-.badge { font-size: 12px; padding: 4px 8px; border-radius: 8px; }
-.badge.locked { background: #1E4E9E; }
-.badge.open { background: #0088FF; }
-.badge.done { background: #00E676; color: #0B1E42; }
-.promo {
-  background: #0B1E42;
-  border: 1px dashed #0088FF;
-  border-radius: 10px;
-  padding: 12px;
-  text-align: center;
-  margin-top: 10px;
-  font-family: monospace;
-  font-size: 18px;
-  letter-spacing: 2px;
-}
-.note { color: #B8D4FF; font-size: 13px; text-align: center; margin-top: 16px; }
+.reward-info { flex: 1; }
+.reward-name { font-size: 15px; }
+.reward-need { font-size: 12px; color: #B8D4FF; }
+.reward-btn { padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; border: none; cursor: pointer; }
+.reward-btn.locked { background: #1E4E9E; color: #B8D4FF; }
+.reward-btn.claim { background: #0088FF; color: #fff; }
+.reward-btn.claimed { background: #00C853; color: #fff; }
+.leader { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.leader:last-child { border-bottom: none; }
+.leader-rank { color: #4DA3FF; font-weight: 700; width: 30px; }
+.leader-name { flex: 1; }
+.leader-count { color: #B8D4FF; }
+.footer { text-align: center; color: #B8D4FF; font-size: 12px; margin-top: 20px; opacity: 0.7; }
 </style>
 </head>
 <body>
 <div class="header">
   <h1>BuryatGo Friends</h1>
-  <p>Приглашай друзей в канал — получай награды</p>
+  <p>Приглашай друзей — получай награды</p>
 </div>
 
 <div class="card">
-  <h3>Приглашено друзей</h3>
-  <div class="count" id="count">0</div>
-  <button class="btn" id="shareBtn">Поделиться ссылкой</button>
+  <div class="stat">
+    <div>
+      <div class="stat-label">Приглашено друзей</div>
+      <div class="stat-num" id="count">0</div>
+    </div>
+  </div>
+  <div class="progress"><div class="progress-bar" id="bar" style="width:0%"></div></div>
+  <div class="stat-label" id="next" style="margin-top:8px"></div>
+  <button class="btn" id="share">Поделиться ссылкой</button>
 </div>
 
 <div class="card">
-  <h3>Награды</h3>
+  <h3 style="margin-bottom:12px;font-size:16px">Награды</h3>
   <div id="rewards"></div>
 </div>
 
-<div class="note">Акция до 25 декабря. Промокоды одноразовые.</div>
+<div class="card">
+  <h3 style="margin-bottom:12px;font-size:16px">Топ пригласивших</h3>
+  <div id="leaderboard">Загрузка...</div>
+</div>
+
+<div class="card">
+  <h3 style="margin-bottom:12px;font-size:16px">Еженедельный бонус</h3>
+  <p style="color:#B8D4FF;font-size:13px;margin-bottom:12px">Пригласи хотя бы 1 друга и получай +50 бууз каждую неделю</p>
+  <button class="btn ghost" id="weekly">Получить бонус</button>
+  <div id="weeklyStatus" style="margin-top:8px;font-size:13px;color:#B8D4FF"></div>
+</div>
+
+<div class="footer">Акция до 25 декабря · Промокоды одноразовые</div>
 
 <script>
 const tg = window.Telegram?.WebApp;
-if (tg) tg.expand();
-
+if (tg) { tg.ready(); tg.expand(); }
 const API = "https://buryatgo-friends.d29507396.workers.dev";
+const BOT = "BuryatGoFriends_bot";
 const REWARDS = [
-  { need: 3, name: "Скидка 100₽ на Super" },
-  { need: 5, name: "+500 бууз" },
-  { need: 10, name: "Super на 3 недели" },
-  { need: 20, name: "Super навсегда" },
+  { need: 3, name: "Скидка 100₽ на Super", emoji: "💸" },
+  { need: 5, name: "+500 бууз", emoji: "🥟" },
+  { need: 10, name: "Super на 3 недели", emoji: "👑" },
+  { need: 20, name: "Super навсегда", emoji: "🏆" },
 ];
 
 let userId = null;
-let data = { invited: 0, rewards_claimed: [], ref_code: "" };
+let refCode = null;
+let invited = 0;
+let claimed = [];
 
 async function load() {
-  if (tg && tg.initDataUnsafe?.user) {
-    userId = tg.initDataUnsafe.user.id;
-  } else {
-    userId = "demo";
-  }
+  const params = new URLSearchParams(window.location.search);
+  userId = params.get("user_id") || tg?.initDataUnsafe?.user?.id || "demo";
   try {
     const r = await fetch(API + "/api/me", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ user_id: userId }),
+      body: JSON.stringify({ user_id: String(userId) }),
     });
-    if (r.ok) data = await r.json();
+    const d = await r.json();
+    invited = d.invited || 0;
+    claimed = d.rewards_claimed || [];
+    refCode = d.ref_code;
   } catch (e) {}
   render();
+  loadLeaderboard();
+}
+
+async function loadLeaderboard() {
+  try {
+    const r = await fetch(API + "/api/leaderboard");
+    const d = await r.json();
+    const el = document.getElementById("leaderboard");
+    if (!d.top || !d.top.length) {
+      el.textContent = "Пока пусто";
+      return;
+    }
+    el.innerHTML = d.top.map((u, i) => `
+      <div class="leader">
+        <span class="leader-rank">${i + 1}</span>
+        <span class="leader-name">${u.name}</span>
+        <span class="leader-count">${u.count} друзей</span>
+      </div>
+    `).join("");
+  } catch (e) {
+    document.getElementById("leaderboard").textContent = "Ошибка загрузки";
+  }
 }
 
 function render() {
-  document.getElementById("count").textContent = data.invited || 0;
-  const el = document.getElementById("rewards");
-  el.innerHTML = "";
-  REWARDS.forEach(r => {
-    const claimed = (data.rewards_claimed || []).includes(r.need);
-    const open = (data.invited || 0) >= r.need && !claimed;
-    const div = document.createElement("div");
-    div.className = "reward";
-    div.innerHTML = `
-      <div>
-        <div class="name">${r.name}</div>
-        <div class="need">${r.need} друзей</div>
+  document.getElementById("count").textContent = invited;
+  const next = REWARDS.find(r => invited < r.need);
+  const pct = next ? Math.min(100, (invited / next.need) * 100) : 100;
+  document.getElementById("bar").style.width = pct + "%";
+  document.getElementById("next").textContent = next
+    ? `До «${next.name}»: ${invited}/${next.need}`
+    : "Все награды открыты!";
+  document.getElementById("rewards").innerHTML = REWARDS.map(r => {
+    const done = claimed.includes(r.need);
+    const can = invited >= r.need && !done;
+    const cls = done ? "claimed" : (can ? "claim" : "locked");
+    const txt = done ? "Получено" : (can ? "Получить" : "Закрыто");
+    return `<div class="reward">
+      <div class="reward-info">
+        <div class="reward-name">${r.emoji} ${r.name}</div>
+        <div class="reward-need">${r.need} друзей</div>
       </div>
-      <div>
-        ${claimed ? '<span class="badge done">Получено</span>' :
-          open ? `<button class="btn" style="width:auto;padding:8px 14px;margin:0" onclick="claim(${r.need})">Получить</button>` :
-          '<span class="badge locked">Закрыто</span>'}
-      </div>
-    `;
-    el.appendChild(div);
-  });
+      <button class="reward-btn ${cls}" ${can ? `onclick="claim(${r.need})"` : "disabled"}>${txt}</button>
+    </div>`;
+  }).join("");
 }
 
 async function claim(need) {
-  if (!userId || userId === "demo") {
-    alert("Открой приложение из Telegram");
-    return;
-  }
   try {
     const r = await fetch(API + "/api/claim", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ user_id: userId, reward: need }),
+      body: JSON.stringify({ user_id: String(userId), reward: need }),
     });
-    const j = await r.json();
-    if (j.code) {
-      alert("Твой промокод: " + j.code);
-      data.rewards_claimed.push(need);
+    const d = await r.json();
+    if (d.code) {
+      tg?.showAlert?.(`Промокод: ${d.code}\n\nАктивируй в BuryatGo`);
+      claimed.push(need);
       render();
-    } else {
-      alert("Недоступно");
     }
-  } catch (e) {
-    alert("Ошибка");
-  }
+  } catch (e) {}
 }
 
-document.getElementById("shareBtn").onclick = () => {
-  const link = `https://t.me/BuryatGoFriends_bot?start=ref_${data.ref_code || ""}`;
-  if (tg && tg.openTelegramLink) {
-    tg.openTelegramLink(link);
-  } else if (navigator.share) {
-    navigator.share({ text: link });
+document.getElementById("share").onclick = () => {
+  const link = `https://t.me/${BOT}?start=ref_${refCode || "demo"}`;
+  if (tg) {
+    tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent("Заходи в BuryatGo Friends!")}`);
   } else {
-    navigator.clipboard.writeText(link);
+    navigator.clipboard?.writeText(link);
     alert("Ссылка скопирована");
+  }
+};
+
+document.getElementById("weekly").onclick = async () => {
+  try {
+    const r = await fetch(API + "/api/weekly", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user_id: String(userId) }),
+    });
+    const d = await r.json();
+    const st = document.getElementById("weeklyStatus");
+    if (d.ok) {
+      tg?.showAlert?.(`Промокод: ${d.code}\n\n+50 бууз`);
+      st.textContent = "Бонус получен! Следующий через неделю";
+    } else {
+      const next = new Date(d.next || Date.now());
+      st.textContent = "Следующий бонус: " + next.toLocaleDateString("ru");
+    }
+  } catch (e) {
+    document.getElementById("weeklyStatus").textContent = "Ошибка";
   }
 };
 
