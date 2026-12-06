@@ -126,11 +126,19 @@ async def cmd_start(message: Message):
     kb.adjust(1)
 
     count = len(user["invited"])
+    name = message.from_user.first_name or "друг"
+    filled = min(10, int(count / 3 * 10)) if count < 3 else 10
+    bar = "▰" * filled + "▱" * (10 - filled)
     await message.answer(
-        f"Привет, {message.from_user.first_name}!\n\n"
-        f"Приглашено друзей: <b>{count}</b>\n\n"
-        "Приглашай друзей в канал и получай награды.\n"
-        "Акция до 25 декабря.",
+        f"Сайн байна, {name}❄️\n"
+        "Готовим BuryatGo к большому запуску. Мы растём за счёт сарафанного радио, поэтому хотим отблагодарить тех, кто помогает нам собирать живое комьюнити к Новому году.\n"
+        "╭─────────────────────╮\n"
+        f"🎄 Приглашено друзей: {count}\n"
+        f"🥟 До первой награды: {min(count, 3)} / 3\n"
+        f"<code>{bar}</code>\n"
+        "╰─────────────────────╯\n"
+        "Зови друзей в @buryatgotgk — за каждые несколько приглашений бот выдаст одноразовый промокод на буузы или подписку Super.\n"
+        "Сбор продлится до 25 декабря. Все награды (буузы и Super) — это виртуальные бонусы для вашей юрты, активировать их можно будет сразу после выхода игры 1 января.",
         reply_markup=kb.as_markup(),
         parse_mode="HTML"
     )
@@ -149,9 +157,14 @@ async def my_link(callback: CallbackQuery):
     user = get_or_create_user(data, callback.from_user.id)
     me = await bot.get_me()
     link = f"https://t.me/{me.username}?start=ref_{user['ref_code']}"
+    invited = len(user["invited"])
     await callback.message.answer(
-        f"Твоя реферальная ссылка:\n<code>{link}</code>\n\n"
-        f"Приглашено: {len(user['invited'])}",
+        "🔗 Твоя ссылка для друзей\n"
+        "╭─────────────────────╮\n"
+        f"❄️ Приглашено друзей: {invited}\n"
+        "╰─────────────────────╯\n"
+        "Перешли эту ссылку тем, кому интересен бурятский язык. Друг сразу попадёт в бота, а когда выполнит условия — тебе придёт уведомление, и счётчик обновится.\n"
+        f"<code>{link}</code>",
         parse_mode="HTML"
     )
     await callback.answer()
@@ -165,11 +178,25 @@ async def show_rewards(callback: CallbackQuery):
         return
 
     count = len(user["invited"])
-    text = f"Приглашено: <b>{count}</b>\n\n"
+    lines = []
     for need, reward in REWARDS.items():
         claimed = need in user["rewards_claimed"]
-        status = "✅ Получено" if claimed else ("🔓 Доступно" if count >= need else "🔒 Ещё нужно")
-        text += f"{reward['name']} ({need} чел.) — {status}\n"
+        if claimed:
+            mark = "✅"
+        elif count >= need:
+            mark = "🔓"
+        else:
+            mark = "🔒"
+        lines.append(f"{mark} {need} друзей — {reward['name']}")
+    text = (
+        "🎁 Награды за друзей\n"
+        "╭─────────────────────╮\n"
+        f"🎄 Приглашено друзей: {count}\n"
+        "╰─────────────────────╯\n"
+        + "\n".join(lines) + "\n"
+        "Как только наберёшь нужное количество, здесь откроется одноразовый промокод.\n"
+        "Все бонусы виртуальные — их можно будет активировать в игре BuryatGo после релиза 1 января."
+    )
 
     kb = InlineKeyboardBuilder()
     for need in REWARDS:
