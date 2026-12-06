@@ -12,7 +12,7 @@ body {
   background: #0B1E42;
   color: #fff;
   min-height: 100vh;
-  padding: 16px;
+  padding: 56px 16px 16px;
 }
 .header {
   text-align: center;
@@ -67,13 +67,13 @@ body {
 <body>
 <div class="header">
   <h1>BuryatGo Friends</h1>
-  <p>Приглашай друзей — получай награды</p>
+  <p>Зови друзей в BuryatGo — копи бонусы к релизу 🎄</p>
 </div>
 
 <div class="card">
   <div class="stat">
     <div>
-      <div class="stat-label">Приглашено друзей</div>
+      <div class="stat-label">Твои приглашения</div>
       <div class="stat-num" id="count">0</div>
     </div>
   </div>
@@ -99,7 +99,7 @@ body {
   <div id="weeklyStatus" style="margin-top:8px;font-size:13px;color:#B8D4FF"></div>
 </div>
 
-<div class="footer">Акция до 25 декабря · Промокоды одноразовые</div>
+<div class="footer">Сбор до 25 декабря · Одноразовые промокоды<br>Все награды виртуальные и активируются в игре после релиза 1 января</div>
 
 <script>
 const tg = window.Telegram?.WebApp;
@@ -163,17 +163,17 @@ function render() {
   const pct = next ? Math.min(100, (invited / next.need) * 100) : 100;
   document.getElementById("bar").style.width = pct + "%";
   document.getElementById("next").textContent = next
-    ? `До «${next.name}»: ${invited}/${next.need}`
+    ? `До первой награды: ${invited} / ${next.need}`
     : "Все награды открыты!";
   document.getElementById("rewards").innerHTML = REWARDS.map(r => {
     const done = claimed.includes(r.need);
     const can = invited >= r.need && !done;
     const cls = done ? "claimed" : (can ? "claim" : "locked");
-    const txt = done ? "Получено" : (can ? "Получить" : "Закрыто");
+    const left = r.need - invited; const txt = done ? "Получено" : (can ? "Получить" : `🔒 Ещё ${left}`);
     return `<div class="reward">
       <div class="reward-info">
         <div class="reward-name">${r.emoji} ${r.name}</div>
-        <div class="reward-need">${r.need} друзей</div>
+        <div class="reward-need">За ${r.need} друзей</div>
       </div>
       <button class="reward-btn ${cls}" ${can ? `onclick="claim(${r.need})"` : "disabled"}>${txt}</button>
     </div>`;

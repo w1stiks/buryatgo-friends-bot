@@ -15,7 +15,7 @@ body {
   background: linear-gradient(180deg, #0B1E42 0%, #102A5C 100%);
   color: #fff;
   min-height: 100vh;
-  padding: 16px;
+  padding: 56px 16px 16px;
 }
 .header {
   text-align: center;
@@ -137,11 +137,11 @@ body {
 <body>
 <div class="header">
   <h1>BuryatGo Friends</h1>
-  <p>Приглашай друзей — получай награды</p>
+  <p>Зови друзей в BuryatGo — копи бонусы к релизу 🎄</p>
 </div>
 
 <div class="card">
-  <h3>Приглашено друзей</h3>
+  <h3>Твои приглашения</h3>
   <div class="count" id="count">0</div>
   <div class="progress" id="progressText"></div>
   <div class="bar"><i id="progressBar"></i></div>
@@ -153,7 +153,7 @@ body {
   <div id="rewards"></div>
 </div>
 
-<div class="note">Акция до 25 декабря · Промокоды одноразовые</div>
+<div class="note">Сбор до 25 декабря · Одноразовые промокоды<br>Все награды виртуальные и активируются в игре после релиза 1 января</div>
 <div id="status"></div>
 
 <script>
@@ -215,7 +215,7 @@ function render() {
   const progressText = document.getElementById("progressText");
   const progressBar = document.getElementById("progressBar");
   if (next) {
-    progressText.textContent = `До «${next.name}»: ${count}/${next.need}`;
+    progressText.textContent = `До первой награды: ${count} / ${next.need}`;
     progressBar.style.width = Math.min(100, (count / next.need) * 100) + "%";
   } else {
     progressText.textContent = "Все награды открыты!";
@@ -232,12 +232,12 @@ function render() {
     div.innerHTML = `
       <div>
         <div class="name">${r.emoji} ${r.name}</div>
-        <div class="need">${r.need} друзей</div>
+        <div class="need">За ${r.need} друзей</div>
       </div>
       <div>
         ${claimed ? '<span class="badge done">Получено</span>' :
           open ? `<button class="btn" style="width:auto;padding:8px 14px;margin:0;font-size:14px" onclick="claim(${r.need})">Получить</button>` :
-          '<span class="badge locked">Закрыто</span>'}
+          `<span class="badge locked">🔒 Ещё ${r.need - count}</span>`}
       </div>
     `;
     el.appendChild(div);
