@@ -13,7 +13,14 @@ API = "https://platform-api.max.ru"
 FS = "https://firestore.googleapis.com/v1/projects/buryatgo/databases/(default)/documents"
 MARKER_FILE = os.getenv("MAX_MARKER_FILE", "/tmp/max_marker")
 CHANNEL_FILE = os.getenv("MAX_CHANNEL_FILE", "/tmp/max_channel_id")
+DEFAULT_CHANNEL = "-81068984965712"
 CTX = ssl.create_default_context()
+
+def log(msg):
+    line = str(msg)
+    print(line, flush=True)
+    with open("/tmp/max_check.log", "a") as fh:
+        fh.write(line + "\n")
 
 def token():
     return os.environ["MAX_TOKEN"].strip()
@@ -82,7 +89,8 @@ def channel_id():
     env = os.getenv("MAX_CHANNEL_ID", "").strip()
     if env:
         return env
-    return read_id(CHANNEL_FILE)
+    saved = read_id(CHANNEL_FILE)
+    return saved or DEFAULT_CHANNEL
 
 def is_member(user_id):
     cid = channel_id()
@@ -107,7 +115,7 @@ def handle(update):
     kind = update.get("update_type")
     if kind in ("bot_added", "user_added") and update.get("is_channel") and update.get("chat_id"):
         write_id(CHANNEL_FILE, update["chat_id"])
-        print("channel", update["chat_id"])
+        log("channel " + str(update["chat_id"]))
     if kind != "bot_started":
         return
     payload = update.get("payload") or ""
@@ -125,15 +133,15 @@ def handle(update):
             "at": int(time.time() * 1000),
         })
         say(user_id, "Подписка на MAX подтверждена. Вернись на страницу — ссылка уже открыта.")
-        print("ok", code)
+        log("ok " + code)
         return
     if member is False:
         fs_patch(f"ref_checks/{code}", {"verified": False, "max_id": int(user_id), "at": int(time.time() * 1000)})
         say(user_id, "Подписки на канал MAX нет. Подпишись и снова нажми «Проверить» на странице.")
-        print("no", code)
+        log("no " + code)
         return
     say(user_id, "Пока не вижу канал. Добавь этого бота админом в канал MAX и нажми «Проверить» ещё раз.")
-    print("no-channel", code)
+    log("no-channel " + code)
 
 def loop():
     marker = read_id(MARKER_FILE)
@@ -144,21 +152,21 @@ def loop():
         try:
             status, data = api("GET", path, timeout=40)
         except Exception as exc:
-            print("poll error", exc)
+            log("poll error " + str(exc))
             time.sleep(3)
             continue
         if status != 200:
-            print("poll", status, data)
+            log("poll " + str(status) + " " + str(data)[:200])
             time.sleep(3)
             continue
-        if data.get("marker") is not None:
-            marker = str(data["marker"])
-            write_id(MARKER_FILE, marker)
         for update in data.get("updates") or []:
             try:
                 handle(update)
             except Exception as exc:
-                print("handle", exc)
+                log("handle " + str(exc))
+        if data.get("marker") is not None:
+            marker = str(data["marker"])
+            write_id(MARKER_FILE, marker)
 
 if __name__ == "__main__":
     print("max check started", "channel", channel_id())
