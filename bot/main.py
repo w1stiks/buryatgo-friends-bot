@@ -13,6 +13,74 @@ from aiogram import Bot, Dispatcher, F
 from aiogram.filters import CommandStart, Command
 from aiogram.types import Message, WebAppInfo, InlineKeyboardMarkup, InlineKeyboardButton, CallbackQuery
 from aiogram.utils.keyboard import InlineKeyboardBuilder
+import re
+import requests as http_requests
+from google.oauth2 import service_account
+from google.auth.transport.requests import Request as GoogleRequest
+
+FS_BASE = "https://firestore.googleapis.com/v1/projects/buryatgo/databases/(default)/documents"
+_fs_creds = None
+
+def fs_token():
+    global _fs_creds
+    path = os.getenv("GOOGLE_APPLICATION_CREDENTIALS", "")
+    if not path or not os.path.exists(path):
+        return None
+    if _fs_creds is None:
+        _fs_creds = service_account.Credentials.from_service_account_file(
+            path, scopes=["https://www.googleapis.com/auth/datastore"]
+        )
+    if not _fs_creds.valid:
+        _fs_creds.refresh(GoogleRequest())
+    return _fs_creds.token
+
+def fs_patch(path, fields):
+    token = fs_token()
+    if not token:
+        return False
+    body = {"fields": {}}
+    masks = []
+    for key, value in fields.items():
+        masks.append(key)
+        if isinstance(value, bool):
+            body["fields"][key] = {"booleanValue": value}
+        elif isinstance(value, int):
+            body["fields"][key] = {"integerValue": str(value)}
+        else:
+            body["fields"][key] = {"stringValue": str(value)}
+    query = "&".join("updateMask.fieldPaths=" + key for key in masks)
+    resp = http_requests.patch(
+        f"{FS_BASE}/{path}?{query}",
+        json=body,
+        headers={"Authorization": "Bearer " + token},
+        timeout=15,
+    )
+    return resp.ok
+
+def fs_get(path):
+    token = fs_token()
+    if not token:
+        return None
+    resp = http_requests.get(
+        f"{FS_BASE}/{path}",
+        headers={"Authorization": "Bearer " + token},
+        timeout=15,
+    )
+    if resp.status_code == 404:
+        return None
+    if not resp.ok:
+        return None
+    return resp.json()
+
+def owner_tg(ref_code):
+    doc = fs_get(f"refs/{ref_code}")
+    if not doc:
+        return None
+    raw = (doc.get("fields") or {}).get("owner_tg") or {}
+    if "integerValue" in raw:
+        return int(raw["integerValue"])
+    return None
+
 
 # ===== CONFIG =====
 BOT_TOKEN = os.getenv("BOT_TOKEN", "9102306819:AAGmIZYova7qPFTXxHM4KLoz9pdeHODJPoo")
@@ -94,25 +162,39 @@ async def cmd_start(message: Message):
 
     subscribed = await is_subscribed(message.from_user.id)
 
-    args = message.text.split(maxsplit=1)
-    if len(args) > 1 and args[1].startswith("check_"):
-        code = args[1][6:]
-        # Store tg_id for web verification
-        import aiohttp
-        try:
-            async with aiohttp.ClientSession() as s:
-                await s.post(
-                    "https://us-central1-buryatgo.cloudfunctions.net/refStartCheck",
-                    params={"code": code, "tg_id": str(message.from_user.id)}
-                )
-        except Exception:
-            pass
+    args = message.text.split(maxsplit=1) if message.text else []
+    payload = args[1] if len(args) > 1 else ""
+    if payload.startswith("check_"):
+        payload = "v" + payload[6:]
+    web = re.fullmatch(r"([vr])([a-z0-9]{4,12})(?:_([a-z0-9]{4,12}))?", payload)
+    if web:
+        kind, own, ref = web.group(1), web.group(2), web.group(3)
         subscribed = await is_subscribed(message.from_user.id)
-        if subscribed:
-            await message.answer("✅ Подписка подтверждена! Вернись на страницу — ссылка уже доступна.")
+        fs_patch(f"ref_checks/{own}", {
+            "verified": subscribed,
+            "tg_id": message.from_user.id,
+            "at": int(datetime.utcnow().timestamp() * 1000),
+        })
+        if not subscribed:
+            kb = InlineKeyboardBuilder()
+            kb.button(text="📢 Подписаться на канал", url=CHANNEL_LINK)
+            kb.adjust(1)
+            await message.answer(
+                "Подписка не найдена. Вступи в канал и снова нажми Start по ссылке со страницы.",
+                reply_markup=kb.as_markup(),
+            )
+            return
+        fs_patch(f"refs/{own}", {"owner_tg": message.from_user.id})
+        if kind == "r" and ref and ref != own and owner_tg(ref) != message.from_user.id:
+            fs_patch(f"refs/{ref}/invites/{message.from_user.id}", {
+                "name": message.from_user.first_name or "",
+                "at": int(datetime.utcnow().timestamp() * 1000),
+            })
+            await message.answer("✅ Подписка подтверждена, приглашение засчитано. Вернись на страницу.")
         else:
-            await message.answer("Подпишись на канал @buryatgotgk и нажми /start ещё раз.")
+            await message.answer("✅ Подписка подтверждена. Вернись на страницу — ссылка уже открыта.")
         return
+
     if len(args) > 1 and args[1].startswith("ref_"):
         ref_code = args[1][4:]
         referrer = next((u for u in data["users"].values() if u["ref_code"] == ref_code), None)
