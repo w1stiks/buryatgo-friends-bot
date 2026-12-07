@@ -95,6 +95,24 @@ async def cmd_start(message: Message):
     subscribed = await is_subscribed(message.from_user.id)
 
     args = message.text.split(maxsplit=1)
+    if len(args) > 1 and args[1].startswith("check_"):
+        code = args[1][6:]
+        # Store tg_id for web verification
+        import aiohttp
+        try:
+            async with aiohttp.ClientSession() as s:
+                await s.post(
+                    "https://us-central1-buryatgo.cloudfunctions.net/refStartCheck",
+                    params={"code": code, "tg_id": str(message.from_user.id)}
+                )
+        except Exception:
+            pass
+        subscribed = await is_subscribed(message.from_user.id)
+        if subscribed:
+            await message.answer("✅ Подписка подтверждена! Вернись на страницу — ссылка уже доступна.")
+        else:
+            await message.answer("Подпишись на канал @buryatgotgk и нажми /start ещё раз.")
+        return
     if len(args) > 1 and args[1].startswith("ref_"):
         ref_code = args[1][4:]
         referrer = next((u for u in data["users"].values() if u["ref_code"] == ref_code), None)
