@@ -83,7 +83,9 @@ def owner_tg(ref_code):
 
 
 # ===== CONFIG =====
-BOT_TOKEN = os.getenv("BOT_TOKEN", "9102306819:AAGmIZYova7qPFTXxHM4KLoz9pdeHODJPoo")
+BOT_TOKEN = os.getenv("BOT_TOKEN", "")
+if not BOT_TOKEN:
+    raise SystemExit("Задай BOT_TOKEN в переменных Railway, не в коде")
 CHANNEL_ID = "@buryatgotgk"
 CHANNEL_LINK = "https://t.me/buryatgotgk"
 WEBAPP_URL = os.getenv("WEBAPP_URL", "https://w1stiks.github.io/buryatgo-friends-bot/")
